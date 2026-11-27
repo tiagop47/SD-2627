@@ -31,7 +31,10 @@ import tp.sd2627.demo.Processo;
  *      vivo; chega o aviso 5 durante a espera e também não aparece;
  *   4. o servidor volta: o cliente recupera sozinho, sem mais avisos, e mostra o estado
  *      uma vez; o aviso 6 aparece uma vez;
- *   5. novo salto com o servidor mudo e SAIR logo a seguir: o cliente termina na mesma.
+ *   5. novo salto com a recuperação a falhar; o servidor volta, mas chegam sem parar
+ *      avisos de OUTRO leilão (de 250 em 250 ms): o cliente recupera na mesma, sem
+ *      depender de 1 s de silêncio na rede;
+ *   6. novo salto com o servidor mudo e SAIR logo a seguir: o cliente termina na mesma.
  *
  * Usa portos próprios (TCP 5160, UDP 6160).
  * Correr:  java -cp out tp.sd2627.teste.TesteRecuperacao      (sai com 0 se tudo passou)
@@ -85,10 +88,24 @@ public final class TesteRecuperacao {
                             && cliente.contar(aviso(3)) + cliente.contar(aviso(4)) + cliente.contar(aviso(5)) == 0,
                     "tudo uma so vez: um estado recuperado, o aviso 6, e nenhum dos cobertos");
 
-            fase("5. novo salto com o servidor mudo, e SAIR logo a seguir");
+            fase("5. salto com a recuperacao a falhar; depois avisos de outro leilao sem parar");
+            servidor.fecharSemResponder();
+            servidor.enviarAviso(8);
+            confirmar(cliente.esperarPor("PERDA: esperava seq=7 e chegou seq=8", 3_000), "a perda e detetada");
+            Thread.sleep(500);               // a primeira tentativa falhou; a seguinte só daqui a 2 s
+            servidor.responderCom(8);
+            boolean recuperou = false;
+            for (int i = 0; i < 24 && !recuperou; i++) {   // até 6 s, nunca 1 s sem datagramas
+                servidor.enviarAviso(2, 100 + i);
+                Thread.sleep(250);
+                recuperou = cliente.contar("estado recuperado (seq=8)") == 1;
+            }
+            confirmar(recuperou, "recupera com avisos de outro leilao sempre a chegar");
+
+            fase("6. novo salto com o servidor mudo, e SAIR logo a seguir");
             servidor.ficarMudo();
-            servidor.enviarAviso(9);
-            confirmar(cliente.esperarPor("PERDA: esperava seq=7 e chegou seq=9", 3_000), "a nova perda e detetada");
+            servidor.enviarAviso(10);
+            confirmar(cliente.esperarPor("PERDA: esperava seq=9 e chegou seq=10", 3_000), "a nova perda e detetada");
             cliente.escrever("SAIR");
             confirmar(cliente.terminou(4_000), "o cliente termina, apesar da recuperacao a meio");
         }
@@ -159,7 +176,11 @@ public final class TesteRecuperacao {
         }
 
         void enviarAviso(int seq) throws IOException {
-            String texto = "LICITACAO id=1 seq=" + seq + " valor=" + (100 + seq)
+            enviarAviso(1, seq);
+        }
+
+        void enviarAviso(int id, int seq) throws IOException {
+            String texto = "LICITACAO id=" + id + " seq=" + seq + " valor=" + (100 + seq)
                     + " utilizador=rui restante=600 prolongado=0";
             byte[] dados = texto.getBytes(StandardCharsets.UTF_8);
             socketUdp.send(new DatagramPacket(dados, dados.length, grupo, PORTO_UDP));
