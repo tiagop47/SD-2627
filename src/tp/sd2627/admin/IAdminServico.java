@@ -13,7 +13,7 @@ import tp.sd2627.protocolo.ErroPedido;
  * Todas as operações podem lançar RemoteException: a rede ou o servidor podem falhar a
  * meio de uma chamada, e o RMI não esconde essa falha.
  */
-public interface ServicoAdmin extends Remote {
+public interface IAdminServico extends Remote {
 
     String NOME = "admin";
 

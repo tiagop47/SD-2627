@@ -46,10 +46,11 @@ public final class ConsolaAdmin {
             opcoes.recusarDesconhecidas();
 
             Registry registo = LocateRegistry.getRegistry(host, portoRmi);
-            ServicoAdmin servico = (ServicoAdmin) registo.lookup(ServicoAdmin.NOME);
+            IAdminServico servico = (IAdminServico) registo.lookup(IAdminServico.NOME);
 
             ECRA.println("Ligado a administracao em " + host + ":" + portoRmi
                     + ". Comandos: leiloes, sessoes, cancelar <id>, sair.");
+
             conversar(servico);
 
         } catch (IllegalArgumentException e) {
@@ -66,7 +67,7 @@ public final class ConsolaAdmin {
         }
     }
 
-    private static void conversar(ServicoAdmin servico) throws IOException {
+    private static void conversar(IAdminServico servico) throws IOException {
         BufferedReader teclado = Consola.teclado();
         String linha;
 
@@ -82,7 +83,7 @@ public final class ConsolaAdmin {
         }
     }
 
-    private static void executar(String[] partes, ServicoAdmin servico) throws RemoteException, ErroPedido {
+    private static void executar(String[] partes, IAdminServico servico) throws RemoteException, ErroPedido {
         switch (partes[0]) {
             case "leiloes":
                 mostrar(servico.listarLeiloes(), "Nenhum leilao.");
@@ -98,7 +99,7 @@ public final class ConsolaAdmin {
         }
     }
 
-    private static void cancelar(String[] partes, ServicoAdmin servico) throws RemoteException, ErroPedido {
+    private static void cancelar(String[] partes, IAdminServico servico) throws RemoteException, ErroPedido {
         int id;
         try {
             id = Integer.parseInt(partes[1]);

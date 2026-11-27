@@ -31,11 +31,11 @@ public final class RegistoAdmin implements AutoCloseable {
             System.setProperty("java.rmi.server.hostname", "localhost");
         }
         this.objeto = new AdminRemoto(estado);
-        ServicoAdmin stub = (ServicoAdmin) UnicastRemoteObject.exportObject(objeto, 0);
+        IAdminServico stub = (IAdminServico) UnicastRemoteObject.exportObject(objeto, 0);
 
         this.registo = LocateRegistry.createRegistry(portoRmi);
 
-        registo.rebind(ServicoAdmin.NOME, stub);
+        registo.rebind(IAdminServico.NOME, stub);
     }
 
     /** Retira o objeto e o registo, para o processo poder terminar. */

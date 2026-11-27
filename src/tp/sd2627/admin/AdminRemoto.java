@@ -15,7 +15,7 @@ import tp.sd2627.protocolo.ErroPedido;
  * mesmos que as threads TCP usam. É isso que torna o cancelamento atómico face às
  * licitações.
  */
-public final class AdminRemoto implements ServicoAdmin {
+public final class AdminRemoto implements IAdminServico {
 
     private final Estado estado;
 
