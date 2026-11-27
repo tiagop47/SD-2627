@@ -25,13 +25,13 @@ public final class Estado {
     private int proximoId = 1;
 
     private final Historico historico;
-    private final CanalAvisos avisos;
+    private final ICanalAvisos avisos;
 
     /** Janela do anti-sniping, em milissegundos. 0 desliga. */
     private final long janelaAntiSnipingMs;
 
     /** Cria o estado e repõe tudo o que estiver no histórico. */
-    public Estado(Historico historico, CanalAvisos avisos, int antiSnipingSegundos) throws IOException {
+    public Estado(Historico historico, ICanalAvisos avisos, int antiSnipingSegundos) throws IOException {
         this.historico = historico;
         this.avisos = avisos;
         this.janelaAntiSnipingMs = antiSnipingSegundos * 1000L;
@@ -252,9 +252,13 @@ public final class Estado {
     /**
      * Relê o histórico e aplica cada linha, pela ordem em que foi gravada.
      *
-     * Uma linha mal formada (campos a menos, número inválido, leilão que não existe) é
-     * ignorada com um aviso, e o arranque continua. A última linha cortada a meio já foi
-     * retirada pelo FicheiroTexto. As sessões não se repõem: pertencem a ligações vivas.
+     * A última linha cortada a meio (o servidor caiu a gravar) já foi retirada pelo
+     * FicheiroTexto: essa nunca recebeu OK. Uma linha COMPLETA inválida (campos errados,
+     * número inválido, leilão que não existe, licitação fora de ordem) é outra coisa: o
+     * ficheiro foi estragado. Ignorá-la e continuar arrancava com um estado diferente do
+     * que os clientes viram confirmado, sem ninguém dar por isso. Por isso o servidor
+     * recusa arrancar e diz qual é a linha. As sessões não se repõem: pertencem a
+     * ligações vivas.
      */
     private void repor() throws IOException {
         List<String> linhas = historico.lerLinhas();
@@ -263,7 +267,7 @@ public final class Estado {
             try {
                 reporLinha(linhas.get(i));
             } catch (IllegalArgumentException e) {
-                System.err.println("Historico: linha " + (i + 1) + " ignorada (" + e.getMessage() + ")");
+                throw new IOException("historico estragado na linha " + (i + 1) + " (" + e.getMessage() + ")");
             }
         }
 
@@ -322,6 +326,16 @@ public final class Estado {
     private void reporLicitacao(String[] campos) {
         exigirCampos(campos, 6);
         Leilao leilao = leilaoDoHistorico(campos[1]);
+
+        // O n gravado tem de ser o seguinte deste leilão. Se não for, falta ou sobra
+        // uma licitação no ficheiro, e o número de licitações e a sequência dos avisos
+        // depois do arranque já não batiam com os OK n=... dados aos clientes.
+        int n = Integer.parseInt(campos[2]);
+        if (n != leilao.getLicitacoes() + 1) {
+            throw new IllegalArgumentException("licitacao n=" + n + " do leilao " + campos[1]
+                    + ", esperava n=" + (leilao.getLicitacoes() + 1));
+        }
+
         leilao.aceitar(Integer.parseInt(campos[3]), campos[4], Long.parseLong(campos[5]));
     }
 

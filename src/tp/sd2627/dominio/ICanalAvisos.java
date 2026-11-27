@@ -7,7 +7,7 @@ package tp.sd2627.dominio;
  * A sequência é própria de cada leilão e avança a cada licitação aceite e no
  * fecho ou cancelamento.
  */
-public interface CanalAvisos {
+public interface ICanalAvisos {
 
     /**
      * Licitação aceite. {@code prolongado} diz se o anti-sniping adiou o fecho:
@@ -22,7 +22,7 @@ public interface CanalAvisos {
     void cancelamento(int id, int seq);
 
     /** Um canal que não envia nada (para testes que só medem o Estado). */
-    CanalAvisos NENHUM = new CanalAvisos() {
+    ICanalAvisos NENHUM = new ICanalAvisos() {
         @Override
         public void licitacao(int id, int seq, int valor, String licitador, int restante, boolean prolongado) {
         }
