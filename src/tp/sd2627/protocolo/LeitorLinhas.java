@@ -40,17 +40,18 @@ public final class LeitorLinhas {
 
     /**
      * Devolve a próxima linha, já sem o terminador, ou null se a ligação acabou.
-     * Se a ligação acabar a meio de uma linha, devolve o que chegou (como o readLine).
+     *
+     * Se a ligação acabar a meio de uma linha, também devolve null. O A.1 diz que cada
+     * pedido termina em "\n": o que chegou sem terminador não é um pedido completo e não
+     * se executa (o readLine devolvia-o, e um REGISTAR cortado ficava gravado).
      */
     public String lerLinha() throws IOException {
         linha.setLength(0);
         caracteres = 0;
-        boolean leuAlgumCaracter = false;
         boolean crPorDecidir = false;   // vimos um '\r': é fim de linha só se vier '\n' a seguir
 
         int lido;
         while ((lido = entrada.read()) != -1) {
-            leuAlgumCaracter = true;
             char c = (char) lido;
 
             if (c == '\n') {
@@ -65,19 +66,13 @@ public final class LeitorLinhas {
             }
         }
 
-        // Fim da ligação.
-        if (!leuAlgumCaracter) {
-            return null;
-        }
-        if (crPorDecidir) {
-            guardar('\r');
-        }
-        return linha.toString();
+        // Fim da ligação sem '\n': ou não chegou nada, ou chegou um pedido incompleto,
+        // que se deita fora.
+        return null;
     }
 
     /** Acrescenta um char à linha, se ainda não se passou do máximo. */
     private void guardar(char c) {
-        // A segunda metade de um emoji (low surrogate) não é um carácter novo.
         if (!Character.isLowSurrogate(c)) {
             caracteres++;
         }
