@@ -21,7 +21,8 @@ import java.util.List;
  *     linha seguinte não ficar colada a um pedaço (ver acrescentar);
  *   - o ficheiro é criado se não existir (primeira execução);
  *   - ao abrir, uma última linha sem '\n' (servidor morreu a gravar) é descartada;
- *   - ler devolve o que estiver no disco agora (mesmo se nunca se escreveu nada).
+ *   - ler devolve o que estiver no disco agora (mesmo se nunca se escreveu nada);
+ *   - só um servidor de cada vez usa o histórico (ver reservar).
  *
  * Não tem synchronized: só é usado pelo Historico, que só é chamado de dentro dos
  * métodos synchronized do Estado. A região crítica é uma só, a do Estado.
@@ -29,6 +30,7 @@ import java.util.List;
 public final class FicheiroTexto implements IGestorFicheiros {
 
     private final Path caminho;
+    private final FileChannel reserva;
     private final FileChannel canal;
 
     /** Uma escrita falhou e não se conseguiu cortar o pedaço que ficou: não se escreve mais. */
@@ -36,10 +38,35 @@ public final class FicheiroTexto implements IGestorFicheiros {
 
     public FicheiroTexto(Path caminho) throws IOException {
         this.caminho = caminho;
+        // Primeiro a reserva: um segundo servidor não pode chegar a cortar nem a escrever.
+        this.reserva = reservar(caminho);
         // Tem de ser antes de começar a escrever: senão escrevia-se colado à linha cortada.
         descartarLinhaIncompleta(caminho);
+
         this.canal = FileChannel.open(caminho, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         canal.position(canal.size());   // escreve-se sempre no fim
+    }
+
+    /**
+     * Impede dois servidores de usarem o mesmo histórico ao mesmo tempo (por engano, com
+     * portos diferentes). Cada um escrevia por cima das linhas do outro e, no reinício,
+     * perdiam-se registos que tinham recebido OK.
+     *
+     * Bloqueia-se um ficheiro à parte (historico.txt.lock), não o próprio histórico: no
+     * Windows um bloqueio impede também as leituras, e o arranque lê o histórico. O
+     * bloqueio pertence ao processo: se o servidor morrer, o sistema operativo liberta-o,
+     * e o .lock que fica no disco não atrapalha o arranque seguinte.
+     */
+    private static FileChannel reservar(Path caminho) throws IOException {
+        Path ficheiroReserva = Path.of(caminho + ".lock");
+        FileChannel reserva = FileChannel.open(ficheiroReserva, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+
+        if (reserva.tryLock() == null) {
+            reserva.close();
+            throw new IOException("o historico " + caminho + " ja esta a ser usado por outro servidor");
+        }
+
+        return reserva;   // o bloqueio dura enquanto este canal estiver aberto
     }
 
     /**
@@ -148,6 +175,10 @@ public final class FicheiroTexto implements IGestorFicheiros {
 
     @Override
     public void close() throws IOException {
-        canal.close();
+        try {
+            canal.close();
+        } finally {
+            reserva.close();   // liberta o histórico para outro servidor
+        }
     }
 }
