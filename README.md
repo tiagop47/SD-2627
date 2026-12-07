@@ -12,7 +12,8 @@ javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.
 ```
 
 O `.FullName` é necessário no Windows PowerShell 5.1 (sem ele o `javac` recebe só o nome
-dos ficheiros, sem a pasta). Alternativa opcional: `.\gradlew.bat clean build`.
+dos ficheiros, sem a pasta). Alternativa opcional: `.\compilar.bat`, que também
+compila para `out`.
 
 Antes de abrir os clientes, em **cada** terminal do Windows: `chcp 65001`, para os
 acentos dos artigos aparecerem bem.
@@ -34,17 +35,22 @@ com outro servidor ligado. Sai com código 0 se tudo passou.
 | Anti-sniping | C2 | `java -cp out tp.sd2627.demo.Demonstracao anti-sniping` |
 | Os seis seguidos (~1 min) | | `java -cp out tp.sd2627.demo.Demonstracao todos` |
 
-Protocolo e concorrência (B1, B2, B5), com o servidor da secção 3 ligado no porto 5050:
+Testes de protocolo, concorrência e recuperação (B1, B2, B5, I2 e C1). O `Conformidade` e o
+`TesteCargaTcp` precisam do servidor da secção 3 ligado no porto 5050. O `TesteCancelamento`
+e o `TesteRecuperacao` não precisam de servidor. O `TesteCancelamento` chama o `Estado`
+diretamente, sem usar RMI.
 
 ```powershell
 cd conformidade; javac --release 17 -encoding UTF-8 Conformidade.java; java Conformidade localhost 5050; cd ..
 java -cp out tp.sd2627.teste.TesteCargaTcp --clientes=200 --rondas=10
 java -cp out tp.sd2627.teste.TesteCancelamento 100
+java -cp out tp.sd2627.teste.TesteRecuperacao
 ```
 
 Esperado: `9/9` e `21/21` no Conformidade; dois `PASSA` no teste de carga (200 clientes
 TCP ao mesmo tempo: o mesmo mínimo dá 1 OK e 199 BAIXA; numa corrida, os `n` saem
-1..k sem buracos); `PASSA` no cancelamento enquanto 100 threads licitam.
+1..k sem buracos); `PASSA` no cancelamento enquanto 100 threads licitam; e
+`PASSA: recuperacao perante falhas` no teste de recuperação.
 
 ## 3. Correr à mão
 
@@ -94,17 +100,17 @@ Para começar do zero: parar o servidor e apagar `historico.txt`.
 
 ```
 src/tp/sd2627/
-├── dominio/       Estado (a região crítica), Leilao, Utilizador, CanalAvisos
-├── persistencia/  Historico (formato), GestorFicheiros (contrato), FicheiroTexto
+├── dominio/       Estado (a região crítica), Leilao, Utilizador, ICanalAvisos
+├── persistencia/  Historico (formato), IGestorFicheiros (contrato), FicheiroTexto
 ├── protocolo/     Protocolo (validação do Anexo A), LeitorLinhas, ErroPedido
 ├── servidor/      Servidor (main), Atendedor (uma ligação), FechoAutomatico
 ├── avisos/        Aviso (formato), PublicadorAvisos (multicast), Multicast
 ├── cliente/       Cliente (main), OuvinteAvisos, Acompanhamento, PedidoEstado
-├── admin/         ServicoAdmin (interface RMI), AdminRemoto, RegistoAdmin, ConsolaAdmin (main)
+├── admin/         IAdminServico (interface RMI), AdminRemoto, RegistoAdmin, ConsolaAdmin (main)
 ├── comum/         Opcoes (--nome=valor), Consola (UTF-8)
-├── teste/         TesteCargaTcp, TesteCancelamento
+├── teste/         TesteCargaTcp, TesteCancelamento, TesteRecuperacao, ApoioTestes (contas comuns)
 └── demo/          Demonstracao (um comando por cenário), Processo, Ator
 ```
 
 As decisões de desenho, o formato do histórico e dos avisos, o comando `ESTADO` e as
-operações RMI estão descritos no [relatório](RELATORIO.md).
+operações RMI estão descritos no [relatório](trabalho_sd.pdf).
