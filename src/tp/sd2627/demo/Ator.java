@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
@@ -17,6 +18,9 @@ import tp.sd2627.comum.Consola;
  */
 final class Ator implements AutoCloseable {
 
+    /** Quanto se espera por uma ligação ou por uma resposta do servidor. */
+    private static final int ESPERA_MAXIMA_MS = 10_000;
+
     private final String nome;
     private final Socket socket;
     private final Writer out;
@@ -24,7 +28,11 @@ final class Ator implements AutoCloseable {
 
     Ator(String nome, int porto) throws IOException {
         this.nome = nome;
-        this.socket = new Socket("localhost", porto);
+        // Com tempo-limite: um servidor que não responde dá um erro claro na demonstração,
+        // em vez de a deixar parada à espera para sempre.
+        this.socket = new Socket();
+        socket.connect(new InetSocketAddress("localhost", porto), ESPERA_MAXIMA_MS);
+        socket.setSoTimeout(ESPERA_MAXIMA_MS);
         this.out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
         this.in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
     }
@@ -45,6 +53,7 @@ final class Ator implements AutoCloseable {
     /** Envia um pedido e confirma que a resposta começa como se espera. */
     String pedir(String pedido, String respostaEsperada) throws IOException {
         String resposta = pedir(pedido);
+
         Demonstracao.confirmar(resposta.startsWith(respostaEsperada),
                 semPalavraPasse(pedido) + " -> " + respostaEsperada + "...");
         return resposta;

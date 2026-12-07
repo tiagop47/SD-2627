@@ -32,7 +32,9 @@ public final class Processo implements AutoCloseable {
         this.nome = nome;
         this.processo = processo;
         this.entrada = new OutputStreamWriter(processo.getOutputStream(), StandardCharsets.UTF_8);
+
         Thread leitor = new Thread(this::lerSaida, "saida-" + nome);
+
         leitor.setDaemon(true);
         leitor.start();
     }
@@ -46,6 +48,7 @@ public final class Processo implements AutoCloseable {
         comando.add(System.getProperty("java.class.path"));
         comando.add(classe);
         comando.addAll(argumentos);
+
         Process processo = new ProcessBuilder(comando).redirectErrorStream(true).start();
         return new Processo(nome, processo);
     }
@@ -53,6 +56,7 @@ public final class Processo implements AutoCloseable {
     /** Escreve uma linha no teclado do processo. */
     public void escrever(String linha) throws IOException {
         Consola.ECRA.println("  [" + nome + "] < " + linha);
+
         entrada.write(linha + "\n");
         entrada.flush();
     }
@@ -60,13 +64,17 @@ public final class Processo implements AutoCloseable {
     /** Espera até o processo escrever uma linha com este texto. Devolve false se o tempo acabar. */
     public synchronized boolean esperarPor(String texto, long milissegundos) throws InterruptedException {
         long limite = System.currentTimeMillis() + milissegundos;
+
         while (!viu(texto)) {
             long falta = limite - System.currentTimeMillis();
+
             if (falta <= 0) {
                 return false;
             }
+
             wait(falta);
         }
+
         return true;
     }
 
@@ -77,6 +85,7 @@ public final class Processo implements AutoCloseable {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -88,6 +97,7 @@ public final class Processo implements AutoCloseable {
                 quantas++;
             }
         }
+
         return quantas;
     }
 
@@ -100,8 +110,10 @@ public final class Processo implements AutoCloseable {
         try (BufferedReader saida = new BufferedReader(
                 new InputStreamReader(processo.getInputStream(), StandardCharsets.UTF_8))) {
             String linha;
+
             while ((linha = saida.readLine()) != null) {
                 Consola.ECRA.println("  [" + nome + "] " + linha);
+
                 synchronized (this) {
                     linhas.add(linha);
                     notifyAll();

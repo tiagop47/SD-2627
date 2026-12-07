@@ -94,13 +94,19 @@ public final class Demonstracao {
     /** B7: o histórico repõe utilizadores, leilões e licitações; a linha cortada não impede o arranque. */
     private static void reinicio() throws Exception {
         titulo("REINICIO (B7)");
+
         Path historico = historicoNovo();
         Processo servidor = arrancarServidor(historico);
+
         try (Ator ana = new Ator("ana", PORTO_TCP).entrar(true);
              Ator rui = new Ator("rui", PORTO_TCP).entrar(true)) {
             ana.pedir("CRIAR 100 5 600 Relógio de bolso", "OK id=1");
             rui.pedir("LICITAR 1 105", "OK n=1");
             rui.pedir("LICITAR 1 110", "OK n=2");
+
+        } catch (Exception e) {
+            servidor.close();   // se esta fase falhar, o servidor não fica vivo a ocupar os portos
+            throw e;
         }
 
         passo("O servidor cai (processo morto, sem aviso) e fica meia linha no fim do historico.");
@@ -108,8 +114,10 @@ public final class Demonstracao {
         Files.writeString(historico, "LIC 1 3 11", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
 
         servidor = arrancarServidor(historico);
+
         try (Ator rui = new Ator("rui", PORTO_TCP).entrar(false)) {
             confirmar(servidor.viu("ultima linha estava incompleta"), "a linha cortada foi descartada no arranque");
+
             rui.pedir("CONSULTAR 1", "OK id=1 estado=ABERTO melhor=110 vencedor=rui criador=ana base=100 incremento=5 licitacoes=2");
             rui.pedir("LICITAR 1 115", "OK n=3");
         } finally {
@@ -122,11 +130,15 @@ public final class Demonstracao {
         titulo("FECHO AUTOMATICO (I3, B6)");
         // Sem anti-sniping: com N = 30 s, a licitação num leilão de 8 s adiava o fecho (C2).
         try (Processo servidor = arrancarServidor(historicoNovo(), "--anti-sniping=0");
+
              Ator ana = new Ator("ana", PORTO_TCP).entrar(true);
              Ator rui = new Ator("rui", PORTO_TCP).entrar(true)) {
+
             long criado = System.currentTimeMillis();
+
             ana.pedir("CRIAR 100 5 8 Candeeiro", "OK id=1");
             ana.pedir("CRIAR 50 5 8 Livro sem licitacoes", "OK id=2");
+
             try (Processo observador = acompanhar(1)) {
                 observador.escrever("/seguir 2");
                 rui.pedir("LICITAR 1 100", "OK n=1");
@@ -134,13 +146,18 @@ public final class Demonstracao {
                 passo("Ninguem faz pedidos: o servidor fecha os dois leiloes a hora (8 s depois de criados).");
                 confirmar(observador.esperarPor("FECHO id=1 seq=2 vencedor=rui valor=100", 12_000),
                         "aviso de fecho do leilao 1 com o vencedor");
+
                 long atraso = System.currentTimeMillis() - (criado + 8_000);
-                confirmar(atraso < 1_500, "fecho sem pedido de ninguem, cerca de " + atraso + " ms depois da hora");
+                // O limite é o do enunciado (I3): até 1 s depois da hora. O valor medido
+
+                confirmar(atraso <= 1_000, "fecho sem pedido de ninguem, cerca de " + atraso + " ms depois da hora (maximo 1000)");
                 confirmar(observador.esperarPor("FECHO id=2 seq=1 vencedor=- valor=0", 3_000),
                         "aviso de fecho do leilao 2 sem vencedor");
             }
+
             rui.pedir("LICITAR 1 200", "ERRO FECHADO");
             rui.pedir("CONSULTAR 1", "OK id=1 estado=FECHADO melhor=100 vencedor=rui");
+
             confirmar(servidor.viu("Leilao 1 fechou"), "o fecho ficou registado no servidor");
         }
     }
@@ -148,19 +165,26 @@ public final class Demonstracao {
     /** I4: um leilão que vence com o servidor parado é fechado e anunciado no arranque. */
     private static void parado() throws Exception {
         titulo("SERVIDOR PARADO A HORA DE FECHO (I4)");
+
         Path historico = historicoNovo();
         Processo servidor = arrancarServidor(historico);
+
         try (Ator ana = new Ator("ana", PORTO_TCP).entrar(true)) {
             ana.pedir("CRIAR 10 1 3 Livro", "OK id=1");
+        } catch (Exception e) {
+            servidor.close();   // se esta fase falhar, o servidor não fica vivo a ocupar os portos
+            throw e;
         }
         passo("O servidor para e a hora de fecho (3 s) passa sem ele. Esperamos 4 s.");
         servidor.close();
+
         Thread.sleep(4_000);
 
         servidor = arrancarServidor(historico);
         try (Ator rui = new Ator("rui", PORTO_TCP)) {
             confirmar(servidor.esperarPor("Leilao 1 fechou; vencedor: -", 3_000),
                     "fechado e anunciado logo no arranque");
+
             rui.pedir("CONSULTAR 1", "OK id=1 estado=FECHADO");
             rui.pedir("ESTADO 1", "OK seq=1 id=1 estado=FECHADO");
         } finally {
@@ -172,20 +196,26 @@ public final class Demonstracao {
     private static void avisoPerdido() throws Exception {
         titulo("AVISO PERDIDO E RECUPERACAO (I1, I2)");
         Processo servidor = arrancarServidor(historicoNovo());
+
         try (Ator ana = new Ator("ana", PORTO_TCP).entrar(true);
              Ator rui = new Ator("rui", PORTO_TCP).entrar(true)) {
+
             ana.pedir("CRIAR 100 5 600 Quadro", "OK id=1");
+
             try (Processo observador = acompanhar(1, "--descartar=3")) {
                 passo("O observador descarta 1 em cada 3 avisos. O rui licita 7 vezes.");
+
                 for (int valor = 100; valor <= 130; valor += 5) {
                     rui.pedir("LICITAR 1 " + valor);
                     Thread.sleep(300);   // um aviso de cada vez, para se ver bem
                 }
+
                 confirmar(observador.esperarPor("PERDA", 3_000), "o observador detetou a perda pela sequencia");
                 confirmar(observador.esperarPor("estado recuperado", 3_000), "e recuperou o estado por TCP");
                 confirmar(observador.esperarPor("melhor=130", 3_000), "o estado final tem o melhor valor (130)");
                 confirmar(nenhumAvisoRepetido(observador, 7), "nenhum aviso foi mostrado duas vezes");
             }
+
         } finally {
             servidor.close();
         }
@@ -206,13 +236,22 @@ public final class Demonstracao {
                 confirmar(consola.esperarPor("Ligado a administracao", 5_000), "a consola ligou-se por RMI");
                 consola.escrever("sessoes");
                 confirmar(consola.esperarPor("rui", 3_000), "a consola lista os utilizadores com sessao");
+                consola.escrever("leiloes");
+                confirmar(consola.esperarPor("id=1 estado=ABERTO melhor=100 vencedor=rui", 3_000),
+                        "a consola lista os leiloes (o leilao 1 esta aberto)");
                 consola.escrever("cancelar 1");
                 confirmar(consola.esperarPor("OK: leilao 1 cancelado", 3_000), "cancelamento confirmado");
+                consola.escrever("leiloes");
+                confirmar(consola.esperarPor("id=1 estado=FECHADO melhor=100 vencedor=-", 3_000),
+                        "depois de cancelar, a lista mostra o leilao fechado e sem vencedor");
                 confirmar(observador.esperarPor("CANCELADO id=1 seq=2", 3_000), "aviso multicast do cancelamento");
                 rui.pedir("LICITAR 1 200", "ERRO FECHADO");
                 consola.escrever("cancelar 1");
                 confirmar(consola.esperarPor("ERRO FECHADO", 3_000), "nao se cancela um leilao ja fechado");
             }
+        } catch (Exception e) {
+            servidor.close();   // se esta fase falhar, o servidor não fica vivo a ocupar os portos
+            throw e;
         }
 
         passo("O servidor reinicia: o cancelamento esta no historico.");
@@ -236,28 +275,36 @@ public final class Demonstracao {
 
         try (Ator ana = new Ator("ana", PORTO_TCP).entrar(true);
              Ator rui = new Ator("rui", PORTO_TCP).entrar(true)) {
+
             ana.pedir("CRIAR 100 5 9 Bicicleta", "OK id=1");
             passo("Faltam 9 s (mais do que 6): esta licitacao nao adia nada.");
+
             rui.pedir("LICITAR 1 100", "OK n=1");
             confirmar(restante(rui) >= 8, "restante continua a hora original");
 
             try (Processo observador = acompanhar(1)) {
                 esperarAte(criado + 5_500);
                 passo("Faltam menos de 6 s: esta licitacao adia o fecho para agora + 6.");
+
                 rui.pedir("LICITAR 1 105", "OK n=2");
+
                 confirmar(observador.esperarPor("seq=2 valor=105 utilizador=rui restante=6 prolongado=1", 3_000),
                         "o prolongamento foi anunciado no aviso da propria licitacao");
                 confirmar(restante(rui) == 6, "CONSULTAR mostra restante=6");
 
                 passo("O servidor reinicia antes da hora nova: a hora nova esta no historico.");
+
                 servidor.close();
                 servidor = arrancarServidor(historico, "--anti-sniping=6");
+
                 try (Ator outro = new Ator("rui", PORTO_TCP)) {
                     confirmar(restante(outro) >= 3, "depois do reinicio ainda falta tempo (hora nova reposta)");
                 }
+
                 confirmar(observador.esperarPor("FECHO id=1 seq=3 vencedor=rui valor=105", 10_000),
                         "o leilao fechou com o vencedor");
                 long fechouAos = System.currentTimeMillis() - criado;
+
                 confirmar(fechouAos > 10_000, "fechou aos " + fechouAos / 1000.0
                         + " s, depois da hora original (9 s): usou a hora nova");
             }
@@ -288,6 +335,7 @@ public final class Demonstracao {
     private static Processo arrancarServidor(Path historico, String opcaoExtra) throws Exception {
         List<String> argumentos = new ArrayList<>(PORTOS);
         argumentos.add("--historico=" + historico);
+
         if (opcaoExtra != null) {
             argumentos.add(opcaoExtra);
         }
@@ -326,6 +374,7 @@ public final class Demonstracao {
     private static int restante(Ator ator) throws IOException {
         String resposta = ator.pedir("CONSULTAR 1");
         int inicio = resposta.indexOf("restante=") + "restante=".length();
+
         return Integer.parseInt(resposta.substring(inicio, resposta.indexOf(' ', inicio)));
     }
 
@@ -336,13 +385,16 @@ public final class Demonstracao {
                 return false;
             }
         }
+
         return true;
     }
 
     private static Path historicoNovo() throws IOException {
         Path ficheiro = Files.createTempFile("demo-historico-", ".txt");
+
         Files.delete(ficheiro);           // o servidor cria-o; começa vazio
         ficheiro.toFile().deleteOnExit();
+
         return ficheiro;
     }
 
