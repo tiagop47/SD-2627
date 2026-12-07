@@ -72,4 +72,8 @@ public final class Utilizador {
 
         return texto.toString();
     }
+
+    public String getNome() {
+        return nome;
+    }
 }

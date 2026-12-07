@@ -241,13 +241,27 @@ public class Atendedor implements Runnable {
         out.flush();
     }
 
-    /** Só o nome do comando, para o registo na consola: a linha podia ter uma palavra-passe. */
+    /**
+     * O que aparece na consola do servidor para cada pedido: o nome do comando, se for um
+     * dos conhecidos, ou "invalido". Nunca um pedaço da linha: uma linha sem espaços
+     * ("LOGIN\tana\tsegredo", ou alguém que escreve só a palavra-passe) é toda ela a
+     * "primeira palavra", e mostrá-la punha a palavra-passe no registo.
+     */
     private static String nomeDoComando(String linha) {
         String comando = Protocolo.primeiraPalavra(linha);
-        if (comando.length() > 20) {
-            return comando.substring(0, 20) + "...";
-        } else {
-            return comando;
+
+        switch (comando) {
+            case "REGISTAR":
+            case "LOGIN":
+            case "CRIAR":
+            case "LISTAR":
+            case "CONSULTAR":
+            case "LICITAR":
+            case "SAIR":
+            case "ESTADO":
+                return comando;
+            default:
+                return "invalido";
         }
     }
 }

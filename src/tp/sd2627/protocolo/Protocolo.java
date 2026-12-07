@@ -29,13 +29,14 @@ public final class Protocolo {
         if (tamanho(linha) > MAXIMO_CARACTERES) {
             throw new ErroPedido("SINTAXE", "linha com mais de 1024 caracteres");
         }
-        // Uma linha que começa por espaço dá um comando vazio, que é "desconhecido".
+
         return primeiraPalavra(linha);
     }
 
     /** O texto até ao primeiro espaço (ou a linha toda, se não tiver espaços). */
     public static String primeiraPalavra(String linha) {
         int espaco = linha.indexOf(' ');
+
         if (espaco == -1) {
             return linha;
         } else {
@@ -46,7 +47,6 @@ public final class Protocolo {
     /** Divide a linha em exatamente {@code quantos} campos separados por um só espaço. */
     public static String[] dividir(String linha, int quantos) throws ErroPedido {
         // O -1 é essencial: sem ele, o split apaga os campos vazios do fim
-        // e "LISTAR " (com espaço no fim) passaria por "LISTAR".
         String[] campos = linha.split(" ", -1);
         exigirSemVazios(campos, campos.length);
 

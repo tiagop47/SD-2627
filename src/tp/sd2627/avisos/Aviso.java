@@ -52,6 +52,13 @@ public record Aviso(String tipo, int id, int seq, String linha) {
      */
     public static Aviso ler(String linha) {
         String[] campos = linha.split(" ");
+
+        // Uma linha vazia ou só com espaços dá um array vazio (o split tira os campos
+        // vazios do fim): sem esta verificação, campos[0] lançava uma exceção que
+        // ninguém apanha e a thread de receção de avisos terminava.
+        if (campos.length == 0) {
+            throw new IllegalArgumentException("aviso vazio");
+        }
         String tipo = campos[0];
 
         if (!tipo.equals(LICITACAO) && !tipo.equals(FECHO) && !tipo.equals(CANCELADO)) {

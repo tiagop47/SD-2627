@@ -67,6 +67,7 @@ public final class Servidor {
 
             int portoUdp = opcoes.porto("porto-udp", Multicast.PORTO_POR_OMISSAO);
             String nomeInterface = opcoes.texto("interface", "");
+
             int portoRmi = opcoes.porto("porto-rmi", 5051);
 
             int antiSniping = opcoes.inteiro("anti-sniping", 30, 0, 86_400);
@@ -147,7 +148,6 @@ public final class Servidor {
 
     /** Com Ctrl+C a JVM corre este gancho, que fecha os recursos pela ordem inversa da abertura. */
     private static void fecharRecursosAoTerminar() {
-
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             for (int i = RECURSOS.size() - 1; i >= 0; i--) {
                 try {

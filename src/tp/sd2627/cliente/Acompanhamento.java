@@ -83,6 +83,7 @@ public class Acompanhamento {
     /** Chamado pela thread dos avisos para cada aviso que chega (e não foi descartado). */
     synchronized void receber(Aviso aviso) {
         Seguido seguido = seguidos.get(aviso.id());
+
         if (seguido == null) {
             return;                                   // leilão que não se acompanha
         }

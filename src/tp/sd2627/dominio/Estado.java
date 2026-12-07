@@ -20,7 +20,7 @@ public final class Estado {
     private final Map<String, Integer> sessoes = new HashMap<>();
 
     /** Leilões por id. O TreeMap mantém os ids ordenados: o LISTAR sai por id crescente. */
-    private final AbstractMap<Integer, Leilao> leiloes = new TreeMap<>();
+    private final Map<Integer, Leilao> leiloes = new TreeMap<>();
 
     private int proximoId = 1;
 
@@ -163,7 +163,6 @@ public final class Estado {
         boolean prolongado = horaFecho != leilao.getHoraFecho();
 
         historico.licitacao(id, n, valor, licitador, horaFecho);
-
         leilao.aceitar(valor, licitador, horaFecho);
 
         avisos.licitacao(id, leilao.sequencia(), valor, licitador, leilao.restante(agora), prolongado);
