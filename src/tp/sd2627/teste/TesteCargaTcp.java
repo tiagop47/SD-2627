@@ -90,13 +90,7 @@ public final class TesteCargaTcp {
             }
         }
         boolean passou = aceites == 1 && baixas == clientes - 1;
-        String veredicto;
-        if (passou) {
-            veredicto = "PASSA";
-        } else {
-            veredicto = "FALHA";
-        }
-        System.out.println(veredicto + " cenario A (mesmo minimo): "
+        System.out.println(ApoioTestes.veredicto(passou) + " cenario A (mesmo minimo): "
                 + aceites + " OK n=1 e " + baixas + " BAIXA em " + clientes + " clientes");
         return passou;
     }
@@ -109,21 +103,20 @@ public final class TesteCargaTcp {
     private static boolean cenarioCorrida(int clientes, int rondas, String sufixo) throws Exception {
         int id = criarLeilao("donoB" + sufixo);
         Queue<Aceite> aceites = new ConcurrentLinkedQueue<>();
+        Queue<String> inesperadas = new ConcurrentLinkedQueue<>();
 
         emParalelo(clientes, (i, largada) -> {
             try (Ligacao ligacao = Ligacao.autenticada("b" + i + "_" + sufixo)) {
                 largada.await(ESPERA_MAXIMA_S, TimeUnit.SECONDS);
                 for (int r = 0; r < rondas; r++) {
-                    String registo = ligacao.pedir("CONSULTAR " + id);
-                    int valor;
-                    if (campo(registo, "licitacoes") == 0) {
-                        valor = 100;
-                    } else {
-                        valor = campo(registo, "melhor") + 1;
-                    }
+                    int valor = ApoioTestes.minimo(ligacao.pedir("CONSULTAR " + id), 100);
                     String resposta = ligacao.pedir("LICITAR " + id + " " + valor);
                     if (resposta.startsWith("OK n=")) {
                         aceites.add(new Aceite(Integer.parseInt(resposta.substring(5)), valor));
+                    } else if (!resposta.startsWith("ERRO BAIXA")) {
+                        // Na corrida só se espera OK ou BAIXA (outro licitou primeiro).
+                        // Um INTERNO, por exemplo, não pode passar despercebido.
+                        inesperadas.add(resposta);
                     }
                 }
             }
@@ -133,33 +126,28 @@ public final class TesteCargaTcp {
         try (Ligacao ligacao = Ligacao.anonima()) {
             fim = ligacao.pedir("CONSULTAR " + id);
         }
-        List<String> problemas = new ArrayList<>();
-        int total = aceites.size();
-        boolean[] visto = new boolean[total + 1];
+        List<Integer> numeros = new ArrayList<>();
         int maiorValor = 0;
         for (Aceite aceite : aceites) {
-            if (aceite.n() < 1 || aceite.n() > total || visto[aceite.n()]) {
-                problemas.add("n repetido ou fora de 1.." + total + ": " + aceite.n());
-            } else {
-                visto[aceite.n()] = true;
-            }
+            numeros.add(aceite.n());
             maiorValor = Math.max(maiorValor, aceite.valor());
         }
-        if (campo(fim, "licitacoes") != total) {
-            problemas.add("licitacoes=" + campo(fim, "licitacoes") + " mas houve " + total + " OK");
+        int total = numeros.size();
+
+        List<String> problemas = new ArrayList<>();
+        for (String resposta : inesperadas) {
+            problemas.add("resposta inesperada a um LICITAR: " + resposta);
         }
-        if (campo(fim, "melhor") != maiorValor) {
-            problemas.add("melhor=" + campo(fim, "melhor") + " mas o maior aceite foi " + maiorValor);
+        ApoioTestes.conferirNumeros(numeros, problemas);
+        if (ApoioTestes.campo(fim, "licitacoes") != total) {
+            problemas.add("licitacoes=" + ApoioTestes.campo(fim, "licitacoes") + " mas houve " + total + " OK");
+        }
+        if (ApoioTestes.campo(fim, "melhor") != maiorValor) {
+            problemas.add("melhor=" + ApoioTestes.campo(fim, "melhor") + " mas o maior aceite foi " + maiorValor);
         }
 
         boolean passou = problemas.isEmpty() && total > 0;
-        String veredicto;
-        if (passou) {
-            veredicto = "PASSA";
-        } else {
-            veredicto = "FALHA";
-        }
-        System.out.println(veredicto + " cenario B (corrida): " + total
+        System.out.println(ApoioTestes.veredicto(passou) + " cenario B (corrida): " + total
                 + " licitacoes aceites de " + clientes + " clientes x " + rondas + " rondas, n=1.."
                 + total + " sem buracos, licitacoes e melhor coerentes");
         for (String problema : problemas) {
@@ -179,16 +167,6 @@ public final class TesteCargaTcp {
 
             return Integer.parseInt(resposta.substring(6));
         }
-    }
-
-    /** O valor numérico de um campo nome=valor de uma resposta CONSULTAR. */
-    private static int campo(String registo, String nome) {
-        for (String parte : registo.split(" ")) {
-            if (parte.startsWith(nome + "=")) {
-                return Integer.parseInt(parte.substring(nome.length() + 1));
-            }
-        }
-        throw new IllegalStateException("resposta sem " + nome + ": " + registo);
     }
 
     private interface Tarefa {

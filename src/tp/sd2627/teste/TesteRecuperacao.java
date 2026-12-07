@@ -130,12 +130,10 @@ public final class TesteRecuperacao {
     }
 
     private static void confirmar(boolean passou, String descricao) {
-        if (!passou) {
-            falhas++;
-        }
         if (passou) {
             System.out.println("   [ok] " + descricao);
         } else {
+            falhas++;
             System.out.println("   [FALHOU] " + descricao);
         }
     }

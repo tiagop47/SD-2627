@@ -65,7 +65,7 @@ public final class TesteCancelamento {
         }
 
         List<String> problemas = new ArrayList<>(violacoes);
-        conferirNumeros(numerosAceites, problemas);
+        ApoioTestes.conferirNumeros(new ArrayList<>(numerosAceites), problemas);
         conferirHistorico(linhas.lerTudo(), numerosAceites.size(), problemas);
         String registo = estado.consultar(id);
         if (!registo.contains("estado=FECHADO") || !registo.contains("vencedor=-")) {
@@ -89,7 +89,7 @@ public final class TesteCancelamento {
                                          Queue<Integer> aceites, Queue<String> violacoes) {
         while (true) {
             try {
-                int valor = minimo(estado.consultar(id));
+                int valor = ApoioTestes.minimo(estado.consultar(id), 1);
                 boolean comecouDepoisDaConfirmacao = confirmado.get();
                 int n = estado.licitar(nome, id, valor);
                 if (comecouDepoisDaConfirmacao) {
@@ -104,18 +104,6 @@ public final class TesteCancelamento {
             } catch (Exception e) {
                 violacoes.add("erro inesperado: " + e);
                 return;
-            }
-        }
-    }
-
-    private static void conferirNumeros(Queue<Integer> numeros, List<String> problemas) {
-        int total = numeros.size();
-        boolean[] visto = new boolean[total + 1];
-        for (int n : numeros) {
-            if (n < 1 || n > total || visto[n]) {
-                problemas.add("n repetido ou fora de 1.." + total + ": " + n);
-            } else {
-                visto[n] = true;
             }
         }
     }
@@ -135,24 +123,6 @@ public final class TesteCancelamento {
         }
         if (licitacoes != aceites) {
             problemas.add("historico tem " + licitacoes + " LIC mas houve " + aceites + " OK");
-        }
-    }
-
-    /** O mínimo da próxima licitação, calculado a partir do registo do CONSULTAR. */
-    private static int minimo(String registo) {
-        int melhor = 0;
-        int licitacoes = 0;
-        for (String campo : registo.split(" ")) {
-            if (campo.startsWith("melhor=")) {
-                melhor = Integer.parseInt(campo.substring(7));
-            } else if (campo.startsWith("licitacoes=")) {
-                licitacoes = Integer.parseInt(campo.substring(11));
-            }
-        }
-        if (licitacoes == 0) {
-            return 1;
-        } else {
-            return melhor + 1;
         }
     }
 
