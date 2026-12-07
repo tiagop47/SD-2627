@@ -1,7 +1,11 @@
-# Gradle
+# Gradle (mantido só localmente para o IDE; fora do repositório/entrega)
 .gradle/
 build/
-!gradle/wrapper/gradle-wrapper.jar
+gradle/
+gradlew
+gradlew.bat
+build.gradle
+settings.gradle
 
 # Compiled Java class files
 *.class
@@ -54,6 +58,7 @@ ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
 
-# Ficheiro criado ao correr o servidor
+# Ficheiros criados ao correr/testar o servidor
 historico.txt
 historico.txt.lock
+vazio.txt
