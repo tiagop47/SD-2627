@@ -92,6 +92,7 @@ public class Acompanhamento {
         }
         if (!seguido.porRecuperar && aviso.seq() == seguido.ultimaSeq + 1) {
             mostrar(seguido, aviso);
+
             return;
         }
         if (!seguido.porRecuperar) {
@@ -100,12 +101,10 @@ public class Acompanhamento {
             seguido.porRecuperar = true;
             seguido.proximaTentativa = 0;             // primeira tentativa: já
         }
+        // Não é preciso mostrar este aviso à parte: o servidor só o enviou depois de mudar
+        // o estado, e o ESTADO é pedido depois de ele chegar. A seq do estado é por isso
+        // maior ou igual à deste aviso, e o estado já o inclui.
         recuperar(aviso.id(), seguido);
-        // O estado é pedido depois de o aviso ter saído, por isso normalmente já o inclui.
-        // Se não incluir e for o seguinte, mostra-se agora.
-        if (!seguido.porRecuperar && aviso.seq() == seguido.ultimaSeq + 1) {
-            mostrar(seguido, aviso);
-        }
     }
 
     /**
@@ -115,7 +114,6 @@ public class Acompanhamento {
      */
     synchronized void tentarRecuperacoesPendentes() {
         for (Map.Entry<Integer, Seguido> entrada : seguidos.entrySet()) {
-
             if (entrada.getValue().porRecuperar) {
                 recuperar(entrada.getKey(), entrada.getValue());
             }
@@ -140,6 +138,7 @@ public class Acompanhamento {
             ecra.println("[leilao " + id + "] estado recuperado (seq=" + estado.seq() + "): " + estado.registo());
         } catch (IOException e) {
             seguido.proximaTentativa = agora + ESPERA_ENTRE_TENTATIVAS_MS;
+
             if (!seguido.falhaAvisada) {              // uma mensagem por falha, não uma por tentativa
                 ecra.println("[leilao " + id + "] recuperacao falhou (" + e.getMessage()
                         + "). Os avisos ficam por mostrar e volta-se a tentar de 2 em 2 s.");

@@ -16,13 +16,17 @@ public final class Estado {
 
     private final Map<String, Utilizador> utilizadores = new HashMap<>();
 
-    /** Quantas ligações cada utilizador tem com sessão iniciada (para a consola RMI). */
-    private final Map<String, Integer> sessoes = new HashMap<>();
+    /**
+     * Quantas ligações cada utilizador tem com sessão iniciada (para a consola RMI).
+     * O TreeMap mantém os nomes por ordem alfabética: a consola recebe-os já ordenados.
+     */
+    private final Map<String, Integer> sessoes = new TreeMap<>();
 
     /** Leilões por id. O TreeMap mantém os ids ordenados: o LISTAR sai por id crescente. */
     private final Map<Integer, Leilao> leiloes = new TreeMap<>();
 
-    private int proximoId = 1;
+    /** Id do próximo leilão criado. Vem da Reposicao: o seguinte ao maior id do histórico. */
+    private int proximoId;
 
     private final Historico historico;
     private final ICanalAvisos avisos;
@@ -30,13 +34,16 @@ public final class Estado {
     /** Janela do anti-sniping, em milissegundos. 0 desliga. */
     private final long janelaAntiSnipingMs;
 
-    /** Cria o estado e repõe tudo o que estiver no histórico. */
+    /**
+     * Cria o estado e repõe tudo o que estiver no histórico (ver Reposicao).
+     * Lança IOException se o histórico estiver estragado: o servidor não arranca.
+     */
     public Estado(Historico historico, ICanalAvisos avisos, int antiSnipingSegundos) throws IOException {
         this.historico = historico;
         this.avisos = avisos;
         this.janelaAntiSnipingMs = antiSnipingSegundos * 1000L;
 
-        repor();
+        this.proximoId = new Reposicao(utilizadores, leiloes).aplicar(historico.lerLinhas());
     }
 
     /** REGISTAR: cria o utilizador se ainda não existir. Recebe só o resumo, nunca a palavra-passe. */
@@ -62,33 +69,21 @@ public final class Estado {
             throw new ErroPedido("CREDENCIAIS", "utilizador ou palavra-passe errados");
         }
 
-        // Conta mais uma sessão deste utilizador (o mesmo nome pode estar em várias ligações).
-        Integer contagem = sessoes.get(nome);
-        if (contagem == null) {
-            sessoes.put(nome, 1);
-        } else {
-            sessoes.put(nome, contagem + 1);
-        }
+        // Mais uma sessão: põe 1 se o nome ainda não estava, senão soma 1 ao que lá está.
+        sessoes.merge(nome, 1, Integer::sum);
     }
 
-    /** Fim da sessão de uma ligação (SAIR ou ligação perdida). */
+    /**
+     * Fim da sessão de uma ligação (SAIR ou ligação perdida): menos uma sessão.
+     * Devolver null no computeIfPresent retira o nome: a última sessão terminou.
+     */
     public synchronized void sair(String nome) {
-        Integer contagem = sessoes.get(nome);
-        if (contagem == null) {
-            return;
-        }
-        if (contagem <= 1) {
-            sessoes.remove(nome);
-        } else {
-            sessoes.put(nome, contagem - 1);
-        }
+        sessoes.computeIfPresent(nome, (utilizador, contagem) -> contagem > 1 ? contagem - 1 : null);
     }
 
     /** Utilizadores com pelo menos uma sessão iniciada, por ordem alfabética (para a consola RMI). */
     public synchronized List<String> sessoesAbertas() {
-        List<String> nomes = new ArrayList<>(sessoes.keySet());
-        Collections.sort(nomes);
-        return nomes;
+        return new ArrayList<>(sessoes.keySet());
     }
 
 
@@ -104,6 +99,7 @@ public final class Estado {
 
         leiloes.put(id, new Leilao(id, criador, base, incremento, horaFecho, artigo));
         proximoId++;
+
         return id;
     }
 
@@ -132,6 +128,7 @@ public final class Estado {
      */
     public synchronized String estadoComSequencia(int id) throws ErroPedido {
         Leilao leilao = existente(id);
+
         return "seq=" + leilao.sequencia() + " " + leilao.registo(System.currentTimeMillis());
     }
 
@@ -166,6 +163,7 @@ public final class Estado {
         leilao.aceitar(valor, licitador, horaFecho);
 
         avisos.licitacao(id, leilao.sequencia(), valor, licitador, leilao.restante(agora), prolongado);
+
         return n;
     }
 
@@ -245,123 +243,5 @@ public final class Estado {
         }
 
         return leilao;
-    }
-
-
-    /**
-     * Relê o histórico e aplica cada linha, pela ordem em que foi gravada.
-     *
-     * A última linha cortada a meio (o servidor caiu a gravar) já foi retirada pelo
-     * FicheiroTexto: essa nunca recebeu OK. Uma linha COMPLETA inválida (campos errados,
-     * número inválido, leilão que não existe, licitação fora de ordem) é outra coisa: o
-     * ficheiro foi estragado. Ignorá-la e continuar arrancava com um estado diferente do
-     * que os clientes viram confirmado, sem ninguém dar por isso. Por isso o servidor
-     * recusa arrancar e diz qual é a linha. As sessões não se repõem: pertencem a
-     * ligações vivas.
-     */
-    private void repor() throws IOException {
-        List<String> linhas = historico.lerLinhas();
-
-        for (int i = 0; i < linhas.size(); i++) {
-            try {
-                reporLinha(linhas.get(i));
-            } catch (IllegalArgumentException e) {
-                throw new IOException("historico estragado na linha " + (i + 1) + " (" + e.getMessage() + ")");
-            }
-        }
-
-        System.out.println("Historico: " + utilizadores.size() + " utilizador(es) e "
-                + leiloes.size() + " leilao(oes) repostos.");
-    }
-
-    private void reporLinha(String linha) {
-        String[] campos = linha.split(" ", -1);
-
-        switch (campos[0]) {
-            case Historico.REGISTO:
-                reporRegisto(campos);
-                break;
-            case Historico.LEILAO:
-                reporLeilao(linha.split(" ", 7));
-                break;
-            case Historico.LICITACAO:
-                reporLicitacao(campos);
-                break;
-            case Historico.FECHO:
-                reporFim(campos, false);
-                break;
-            case Historico.CANCELAMENTO:
-                reporFim(campos, true);
-                break;
-
-            default:
-                throw new IllegalArgumentException("tipo desconhecido");
-        }
-    }
-
-    /** REG <utilizador> <resumo> */
-    private void reporRegisto(String[] campos) {
-        exigirCampos(campos, 3);
-
-        if (!Utilizador.validarHash(campos[2])) {
-            throw new IllegalArgumentException("resumo SHA-256 invalido");
-        }
-
-        utilizadores.put(campos[1], new Utilizador(campos[1], campos[2]));
-    }
-
-    /** LEI <id> <criador> <base> <incremento> <horaFecho> <artigo> */
-    private void reporLeilao(String[] campos) {
-        exigirCampos(campos, 7);
-        int id = Integer.parseInt(campos[1]);
-        Leilao leilao = new Leilao(id, campos[2], Integer.parseInt(campos[3]),
-                Integer.parseInt(campos[4]), Long.parseLong(campos[5]), campos[6]);
-
-        leiloes.put(id, leilao);
-        proximoId = Math.max(proximoId, id + 1);
-    }
-
-    /** LIC <id> <n> <valor> <utilizador> <horaFecho> */
-    private void reporLicitacao(String[] campos) {
-        exigirCampos(campos, 6);
-        Leilao leilao = leilaoDoHistorico(campos[1]);
-
-        // O n gravado tem de ser o seguinte deste leilão. Se não for, falta ou sobra
-        // uma licitação no ficheiro, e o número de licitações e a sequência dos avisos
-        // depois do arranque já não batiam com os OK n=... dados aos clientes.
-        int n = Integer.parseInt(campos[2]);
-        if (n != leilao.getLicitacoes() + 1) {
-            throw new IllegalArgumentException("licitacao n=" + n + " do leilao " + campos[1]
-                    + ", esperava n=" + (leilao.getLicitacoes() + 1));
-        }
-
-        leilao.aceitar(Integer.parseInt(campos[3]), campos[4], Long.parseLong(campos[5]));
-    }
-
-    /** FEC <id>  ou  CAN <id> */
-    private void reporFim(String[] campos, boolean cancelado) {
-        exigirCampos(campos, 2);
-
-        Leilao leilao = leilaoDoHistorico(campos[1]);
-
-        if (cancelado) {
-            leilao.cancelar();
-        } else {
-            leilao.fechar();
-        }
-    }
-
-    private Leilao leilaoDoHistorico(String id) {
-        Leilao leilao = leiloes.get(Integer.parseInt(id));
-        if (leilao == null) {
-            throw new IllegalArgumentException("leilao " + id + " nao existe");
-        }
-        return leilao;
-    }
-
-    private static void exigirCampos(String[] campos, int quantos) {
-        if (campos.length != quantos) {
-            throw new IllegalArgumentException("esperava " + quantos + " campos e tem " + campos.length);
-        }
     }
 }

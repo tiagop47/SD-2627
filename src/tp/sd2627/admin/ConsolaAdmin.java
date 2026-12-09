@@ -76,6 +76,7 @@ public final class ConsolaAdmin {
                 executar(linha.trim().split(" "), servico);
             } catch (RemoteException e) {
                 // A chamada pode ou não ter chegado ao servidor: no caso de um cancelamento,
+                // ver com "leiloes" se ficou feito antes de o repetir.
                 ECRA.println("Falha na chamada remota (o servidor caiu?): " + Consola.mensagemCurta(e));
             } catch (ErroPedido e) {
                 ECRA.println(e.resposta());
@@ -105,6 +106,7 @@ public final class ConsolaAdmin {
             id = Integer.parseInt(partes[1]);
         } catch (ArrayIndexOutOfBoundsException | NumberFormatException e) {
             ECRA.println("Uso: cancelar <id>");
+
             return;
         }
         servico.cancelar(id);   // um id negativo ou que não existe dá ERRO INEXISTENTE do servidor

@@ -68,6 +68,7 @@ final class OuvinteAvisos implements Runnable, AutoCloseable {
 
                 try {
                     socket.receive(pacote);
+
                 } catch (SocketTimeoutException e) {
                     // Passou 1 s sem avisos: aproveita-se para voltar a tentar as recuperações
                     // que falharam. A espera é o próprio receive(), não um ciclo a gastar CPU.
@@ -88,20 +89,6 @@ final class OuvinteAvisos implements Runnable, AutoCloseable {
         }
     }
 
-    private void tratar(String linha) {
-        recebidos++;
-
-        if (descartarCadaN > 0 && recebidos % descartarCadaN == 0) {
-            ecra.println("(simulacao de perda: aviso descartado) " + linha);
-            return;
-        }
-        try {
-            acompanhamento.receber(Aviso.ler(linha));
-        } catch (IllegalArgumentException e) {
-            ecra.println("Aviso mal formado ignorado: " + linha);
-        }
-    }
-
     @Override
     public void close() {
         aTerminar = true;
@@ -111,5 +98,20 @@ final class OuvinteAvisos implements Runnable, AutoCloseable {
             // o socket fecha-se a seguir de qualquer maneira
         }
         socket.close();
+    }
+
+    private void tratar(String linha) {
+        recebidos++;
+
+        if (descartarCadaN > 0 && recebidos % descartarCadaN == 0) {
+            ecra.println("(simulacao de perda: aviso descartado) " + linha);
+
+            return;
+        }
+        try {
+            acompanhamento.receber(Aviso.ler(linha));
+        } catch (IllegalArgumentException e) {
+            ecra.println("Aviso mal formado ignorado: " + linha);
+        }
     }
 }

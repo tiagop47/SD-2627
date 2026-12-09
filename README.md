@@ -100,7 +100,7 @@ Para começar do zero: parar o servidor e apagar `historico.txt`.
 
 ```
 src/tp/sd2627/
-├── dominio/       Estado (a região crítica), Leilao, Utilizador, ICanalAvisos
+├── dominio/       Estado (a região crítica), Reposicao (arranque), Leilao, Utilizador, ICanalAvisos
 ├── persistencia/  Historico (formato), IGestorFicheiros (contrato), FicheiroTexto
 ├── protocolo/     Protocolo (validação do Anexo A), LeitorLinhas, ErroPedido
 ├── servidor/      Servidor (main), Atendedor (uma ligação), FechoAutomatico

@@ -87,10 +87,12 @@ public class Atendedor implements Runnable {
 
         } catch (IOException e) {
             System.err.println("Erro no historico: " + e.getMessage());
+
             return "ERRO INTERNO falha ao gravar";
 
         } catch (RuntimeException e) {
             System.err.println("Erro inesperado a tratar um pedido: " + e);
+
             return "ERRO INTERNO falha do servidor";
         }
     }
@@ -136,6 +138,7 @@ public class Atendedor implements Runnable {
         Protocolo.validarPalavraPasse(campos[2]);
 
         estado.registar(campos[1], Utilizador.passwordHasher(campos[2]));
+
         return "OK";
     }
 
@@ -146,7 +149,8 @@ public class Atendedor implements Runnable {
             throw new ErroPedido("JA_AUTENTICADO", "esta ligacao ja tem sessao iniciada");
         }
 
-        // formado dá CREDENCIAIS, como o Anexo A manda.
+        // Sem validar o utilizador nem a palavra-passe: um nome mal formado não existe,
+        // e o Anexo A manda responder CREDENCIAIS (não VALOR) a quem não existe.
         estado.entrar(campos[1], Utilizador.passwordHasher(campos[2]));
         sessao = campos[1];
 
@@ -165,6 +169,7 @@ public class Atendedor implements Runnable {
         Protocolo.validarArtigo(campos[4]);
 
         int id = estado.criar(sessao, base, incremento, duracao, campos[4]);
+
         return "OK id=" + id;
     }
 
@@ -178,6 +183,7 @@ public class Atendedor implements Runnable {
         for (String leilao : leiloes) {
             resposta.append('\n').append(leilao);
         }
+
         return resposta.toString();
     }
 
@@ -209,6 +215,7 @@ public class Atendedor implements Runnable {
         int valor = Protocolo.numero(campos[2], 0, Protocolo.MAXIMO_NUMERO);
 
         int n = estado.licitar(sessao, id, valor);
+
         return "OK n=" + n;
     }
 
@@ -217,6 +224,7 @@ public class Atendedor implements Runnable {
         Protocolo.dividir(linha, 1);
         sairDaSessao();
         terminar = true;
+
         return "OK";
     }
 

@@ -92,9 +92,9 @@ public final class TesteCargaTcp {
         boolean passou = aceites == 1 && baixas == clientes - 1;
         System.out.println(ApoioTestes.veredicto(passou) + " cenario A (mesmo minimo): "
                 + aceites + " OK n=1 e " + baixas + " BAIXA em " + clientes + " clientes");
+
         return passou;
     }
-
 
     /** Uma licitação aceite: o n recebido e o valor licitado. */
     private record Aceite(int n, int valor) {
@@ -102,20 +102,21 @@ public final class TesteCargaTcp {
 
     private static boolean cenarioCorrida(int clientes, int rondas, String sufixo) throws Exception {
         int id = criarLeilao("donoB" + sufixo);
+
         Queue<Aceite> aceites = new ConcurrentLinkedQueue<>();
         Queue<String> inesperadas = new ConcurrentLinkedQueue<>();
 
         emParalelo(clientes, (i, largada) -> {
             try (Ligacao ligacao = Ligacao.autenticada("b" + i + "_" + sufixo)) {
                 largada.await(ESPERA_MAXIMA_S, TimeUnit.SECONDS);
+
                 for (int r = 0; r < rondas; r++) {
                     int valor = ApoioTestes.minimo(ligacao.pedir("CONSULTAR " + id), 100);
                     String resposta = ligacao.pedir("LICITAR " + id + " " + valor);
+
                     if (resposta.startsWith("OK n=")) {
                         aceites.add(new Aceite(Integer.parseInt(resposta.substring(5)), valor));
                     } else if (!resposta.startsWith("ERRO BAIXA")) {
-                        // Na corrida só se espera OK ou BAIXA (outro licitou primeiro).
-                        // Um INTERNO, por exemplo, não pode passar despercebido.
                         inesperadas.add(resposta);
                     }
                 }
@@ -138,6 +139,7 @@ public final class TesteCargaTcp {
         for (String resposta : inesperadas) {
             problemas.add("resposta inesperada a um LICITAR: " + resposta);
         }
+
         ApoioTestes.conferirNumeros(numeros, problemas);
         if (ApoioTestes.campo(fim, "licitacoes") != total) {
             problemas.add("licitacoes=" + ApoioTestes.campo(fim, "licitacoes") + " mas houve " + total + " OK");
@@ -153,6 +155,7 @@ public final class TesteCargaTcp {
         for (String problema : problemas) {
             System.out.println("  " + problema);
         }
+
         return passou;
     }
 
@@ -178,15 +181,15 @@ public final class TesteCargaTcp {
         CyclicBarrier largada = new CyclicBarrier(n);
         Queue<Exception> erros = new ConcurrentLinkedQueue<>();
         List<Thread> threads = new ArrayList<>();
+
         for (int i = 0; i < n; i++) {
             int numero = i;
+
             Thread thread = new Thread(() -> {
                 try {
                     tarefa.correr(numero, largada);
                 } catch (Exception e) {
                     erros.add(e);
-                    // Se este cliente falhou antes de chegar à barreira, os outros nunca a
-                    // veriam completa. O reset() acorda-os já (BrokenBarrierException).
                     largada.reset();
                 }
             });
@@ -229,6 +232,7 @@ public final class TesteCargaTcp {
                 ligacao.close();
                 throw new IOException("LOGIN de " + utilizador + " falhou: " + login);
             }
+
             return ligacao;
         }
 
@@ -239,6 +243,7 @@ public final class TesteCargaTcp {
             if (resposta == null) {
                 throw new IOException("o servidor fechou a ligacao");
             }
+
             return resposta;
         }
 

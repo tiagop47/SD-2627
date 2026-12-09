@@ -50,6 +50,7 @@ public final class Processo implements AutoCloseable {
         comando.addAll(argumentos);
 
         Process processo = new ProcessBuilder(comando).redirectErrorStream(true).start();
+
         return new Processo(nome, processo);
     }
 

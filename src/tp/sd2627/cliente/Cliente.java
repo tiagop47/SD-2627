@@ -93,10 +93,13 @@ public final class Cliente {
                     comandoLocal(linha, acompanhamento);
                     continue;
                 }
+
                 paraServidor.write(linha + "\n");   // sempre \n, nunca o \r\n do Windows
                 paraServidor.flush();
+
                 if (!mostrarResposta(linha, doServidor)) {
                     ECRA.println("(o servidor fechou a ligacao)");
+
                     return;
                 }
 

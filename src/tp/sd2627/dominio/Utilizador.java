@@ -29,6 +29,7 @@ public final class Utilizador {
         try {
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
             byte[] hash = sha256.digest(palavraPasse.getBytes(StandardCharsets.UTF_8));
+
             return hexadecimal(hash);
 
         } catch (NoSuchAlgorithmException e) {
@@ -54,6 +55,7 @@ public final class Utilizador {
                 return false;
             }
         }
+
         return true;
     }
 

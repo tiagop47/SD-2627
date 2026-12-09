@@ -30,6 +30,7 @@ public final class Consola {
         if (linha != null && linha.startsWith("\uFEFF")) {
             return linha.substring(1);
         }
+
         return linha;
     }
 

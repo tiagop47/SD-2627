@@ -32,6 +32,7 @@ public record Aviso(String tipo, int id, int seq, String linha) {
         } else {
             marcaProlongado = 0;
         }
+
         return LICITACAO + " id=" + id + " seq=" + seq + " valor=" + valor + " utilizador=" + licitador
                 + " restante=" + restante + " prolongado=" + marcaProlongado;
     }

@@ -53,6 +53,7 @@ public final class Protocolo {
         if (campos.length != quantos) {
             throw new ErroPedido("SINTAXE", "numero de campos errado");
         }
+
         return campos;
     }
 
@@ -68,6 +69,7 @@ public final class Protocolo {
         }
         // Só os 4 primeiros: um artigo vazio ou com espaço na ponta é VALOR, não SINTAXE.
         exigirSemVazios(campos, 4);
+
         return campos;
     }
 
@@ -78,6 +80,7 @@ public final class Protocolo {
         if (texto.isEmpty() || texto.length() > 9) {
             throw new ErroPedido("VALOR", "numero invalido");
         }
+
         for (int i = 0; i < texto.length(); i++) {
             char c = texto.charAt(i);
 

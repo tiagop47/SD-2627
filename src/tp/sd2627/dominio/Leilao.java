@@ -3,7 +3,8 @@ package tp.sd2627.dominio;
 /**
  * Um leilão: os seus dados e as regras que se calculam a partir deles.
  *
- * Só o Estado cria e altera leilões, sempre dentro do seu synchronized. Por isso a
+ * Só o Estado cria e altera leilões, sempre dentro do seu synchronized; no arranque,
+ * antes de haver outras threads, a Reposicao refá-los a partir do histórico. Por isso a
  * classe e os métodos que alteram não são public: fora do pacote ninguém lhes chega,
  * e o Estado só devolve texto (o registo), nunca o objeto.
  *
@@ -64,6 +65,7 @@ final class Leilao {
         if (!estaAberto(agora)) {
             return 0;
         }
+
         // (ms + 999) / 1000 arredonda para cima: 59,7 s dão 60, não 59.
         return (int) ((horaFecho - agora + 999) / 1000);
     }
@@ -92,6 +94,7 @@ final class Leilao {
         } else {
             estado = "FECHADO";
         }
+
         return "id=" + id
                 + " estado=" + estado
                 + " melhor=" + melhor

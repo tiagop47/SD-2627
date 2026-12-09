@@ -47,6 +47,7 @@ final class Ator implements AutoCloseable {
         if (pedido.equals("LISTAR")) {
             mostrarLinhasDoListar(resposta);
         }
+
         return resposta;
     }
 
@@ -56,6 +57,7 @@ final class Ator implements AutoCloseable {
 
         Demonstracao.confirmar(resposta.startsWith(respostaEsperada),
                 semPalavraPasse(pedido) + " -> " + respostaEsperada + "...");
+
         return resposta;
     }
 
@@ -72,6 +74,7 @@ final class Ator implements AutoCloseable {
         if (segundoEspaco == -1) {
             return pedido;   // sem palavra-passe: não há nada a esconder
         }
+
         return pedido.substring(0, segundoEspaco) + " ***";
     }
 

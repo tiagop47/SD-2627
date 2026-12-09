@@ -44,14 +44,17 @@ public final class TesteCancelamento {
         int id = estado.criar("dono", 1, 1, 600, "leilao a cancelar");
 
         AtomicBoolean cancelamentoConfirmado = new AtomicBoolean(false);
+
         Queue<Integer> numerosAceites = new ConcurrentLinkedQueue<>();
         Queue<String> violacoes = new ConcurrentLinkedQueue<>();
 
         List<Thread> licitadores = new ArrayList<>();
         for (int i = 0; i < nThreads; i++) {
             String nome = "licitador" + i;
+
             Thread thread = new Thread(() -> licitarAteFechar(estado, id, nome,
                     cancelamentoConfirmado, numerosAceites, violacoes));
+
             licitadores.add(thread);
             thread.start();
         }
@@ -103,6 +106,7 @@ public final class TesteCancelamento {
                 // BAIXA: outro licitou primeiro; volta a ler o mínimo.
             } catch (Exception e) {
                 violacoes.add("erro inesperado: " + e);
+
                 return;
             }
         }

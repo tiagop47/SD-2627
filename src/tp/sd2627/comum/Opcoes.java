@@ -61,7 +61,6 @@ public final class Opcoes {
         try {
             int valor = Integer.parseInt(texto);
             if (valor >= minimo && valor <= maximo) {
-
                 return valor;
             }
         } catch (NumberFormatException e) {

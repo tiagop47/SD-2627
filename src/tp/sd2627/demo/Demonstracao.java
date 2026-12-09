@@ -367,6 +367,7 @@ public final class Demonstracao {
         cliente.esperarPor("Ligado a", 15_000);
         cliente.escrever("/seguir " + id);
         cliente.esperarPor("a acompanhar", 5_000);
+
         return cliente;
     }
 
