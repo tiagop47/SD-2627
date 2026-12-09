@@ -56,6 +56,7 @@ public final class TesteRecuperacao {
             cliente.esperarPor("Ligado a", 15_000);
             cliente.escrever("/seguir 1");
             confirmar(cliente.esperarPor("a acompanhar", 5_000), "/seguir mostra o estado inicial");
+
             servidor.enviarAviso(1);
             confirmar(cliente.esperarPor(aviso(1), 3_000), "o aviso seq=1 aparece");
 
@@ -144,7 +145,7 @@ public final class TesteRecuperacao {
      */
     private static final class ServidorFalso implements AutoCloseable {
 
-        private enum Modo { RESPONDER, FECHAR, MUDO }
+        private enum Modo {RESPONDER, FECHAR, MUDO}
 
         private final ServerSocket socketTcp = new ServerSocket(PORTO_TCP);
         private final MulticastSocket socketUdp = new MulticastSocket();

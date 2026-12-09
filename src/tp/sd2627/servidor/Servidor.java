@@ -25,24 +25,6 @@ import tp.sd2627.persistencia.Historico;
 /**
  * O processo servidor: monta as peças e aceita ligações TCP.
  *
- * Arranque, por esta ordem:
- *   1. lê as opções da linha de comandos;
- *   2. abre o porto TCP. É o primeiro passo de propósito: se já houver um servidor ligado
- *      (o mesmo comando corrido duas vezes), pára aqui, antes de tocar no histórico;
- *   3. abre o emissor de avisos e o histórico, e cria o único Estado (que repõe o histórico);
- *   4. arranca o fecho automático (que fecha logo os leilões vencidos com o servidor parado);
- *   5. publica a administração por RMI, sobre o mesmo Estado;
- *   6. fica no ciclo de accept(): cada ligação vai para um Atendedor numa thread da pool.
- *
- * Opções (todas opcionais):
- *   --porto=5050                porto TCP do protocolo do Anexo A
- *   --historico=historico.txt   ficheiro do histórico
- *   --grupo=239.255.0.1         grupo multicast dos avisos
- *   --porto-udp=6060            porto UDP dos avisos (cada grupo de alunos usa o seu)
- *   --interface=<nome>          interface de rede dos avisos (por omissão, loopback)
- *   --porto-rmi=5051            porto do registo RMI da consola de administração
- *   --anti-sniping=30           N do anti-sniping, em segundos (0 desliga)
- *
  * Compilar (README, secção 1):
  *   javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
  * Correr:

@@ -87,9 +87,11 @@ public class Acompanhamento {
         if (seguido == null) {
             return;                                   // leilão que não se acompanha
         }
+
         if (aviso.seq() <= seguido.ultimaSeq) {
             return;                                   // já visto ou coberto pelo estado
         }
+
         if (!seguido.porRecuperar && aviso.seq() == seguido.ultimaSeq + 1) {
             mostrar(seguido, aviso);
 

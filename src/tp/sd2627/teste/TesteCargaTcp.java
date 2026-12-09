@@ -129,10 +129,12 @@ public final class TesteCargaTcp {
         }
         List<Integer> numeros = new ArrayList<>();
         int maiorValor = 0;
+
         for (Aceite aceite : aceites) {
             numeros.add(aceite.n());
             maiorValor = Math.max(maiorValor, aceite.valor());
         }
+
         int total = numeros.size();
 
         List<String> problemas = new ArrayList<>();
@@ -144,6 +146,7 @@ public final class TesteCargaTcp {
         if (ApoioTestes.campo(fim, "licitacoes") != total) {
             problemas.add("licitacoes=" + ApoioTestes.campo(fim, "licitacoes") + " mas houve " + total + " OK");
         }
+
         if (ApoioTestes.campo(fim, "melhor") != maiorValor) {
             problemas.add("melhor=" + ApoioTestes.campo(fim, "melhor") + " mas o maior aceite foi " + maiorValor);
         }
@@ -213,8 +216,10 @@ public final class TesteCargaTcp {
 
         private Ligacao() throws IOException {
             socket = new Socket();
+
             socket.connect(new InetSocketAddress(host, porto), ESPERA_MAXIMA_S * 1000);
             socket.setSoTimeout(ESPERA_MAXIMA_S * 1000);
+
             out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
             in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
         }
@@ -226,8 +231,10 @@ public final class TesteCargaTcp {
         /** Regista um utilizador novo (palavra-passe "segredo") e faz LOGIN. */
         static Ligacao autenticada(String utilizador) throws IOException {
             Ligacao ligacao = new Ligacao();
+
             ligacao.pedir("REGISTAR " + utilizador + " segredo");
             String login = ligacao.pedir("LOGIN " + utilizador + " segredo");
+
             if (!login.equals("OK")) {
                 ligacao.close();
                 throw new IOException("LOGIN de " + utilizador + " falhou: " + login);
@@ -239,6 +246,7 @@ public final class TesteCargaTcp {
         String pedir(String pedido) throws IOException {
             out.write(pedido + "\n");
             out.flush();
+
             String resposta = in.readLine();
             if (resposta == null) {
                 throw new IOException("o servidor fechou a ligacao");

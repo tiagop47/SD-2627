@@ -31,8 +31,10 @@ final class Ator implements AutoCloseable {
         // Com tempo-limite: um servidor que não responde dá um erro claro na demonstração,
         // em vez de a deixar parada à espera para sempre.
         this.socket = new Socket();
+
         socket.connect(new InetSocketAddress("localhost", porto), ESPERA_MAXIMA_MS);
         socket.setSoTimeout(ESPERA_MAXIMA_MS);
+
         this.out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
         this.in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
     }
@@ -40,8 +42,10 @@ final class Ator implements AutoCloseable {
     /** Envia um pedido e devolve a resposta (no LISTAR, só a primeira linha). */
     String pedir(String pedido) throws IOException {
         Consola.ECRA.println(nome + "> " + semPalavraPasse(pedido));
+
         out.write(pedido + "\n");
         out.flush();
+
         String resposta = lerLinha();
         Consola.ECRA.println("srv> " + resposta);
         if (pedido.equals("LISTAR")) {

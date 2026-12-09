@@ -70,6 +70,7 @@ public final class TesteCancelamento {
         List<String> problemas = new ArrayList<>(violacoes);
         ApoioTestes.conferirNumeros(new ArrayList<>(numerosAceites), problemas);
         conferirHistorico(linhas.lerTudo(), numerosAceites.size(), problemas);
+
         String registo = estado.consultar(id);
         if (!registo.contains("estado=FECHADO") || !registo.contains("vencedor=-")) {
             problemas.add("o leilao devia estar FECHADO sem vencedor: " + registo);
@@ -115,16 +116,20 @@ public final class TesteCancelamento {
     private static void conferirHistorico(List<String> linhas, int aceites, List<String> problemas) {
         int licitacoes = 0;
         boolean cancelado = false;
+
         for (String linha : linhas) {
             if (linha.startsWith("CAN ")) {
                 cancelado = true;
+
             } else if (linha.startsWith("LIC ")) {
                 licitacoes++;
+
                 if (cancelado) {
                     problemas.add("linha LIC gravada depois do CAN: " + linha.trim());
                 }
             }
         }
+
         if (licitacoes != aceites) {
             problemas.add("historico tem " + licitacoes + " LIC mas houve " + aceites + " OK");
         }

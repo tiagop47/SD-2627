@@ -45,7 +45,6 @@ public record Aviso(String tipo, int id, int seq, String linha) {
         return CANCELADO + " id=" + id + " seq=" + seq;
     }
 
-
     /**
      * Lê um aviso recebido. Só interpreta o tipo, o id e a seq, que é o que o cliente
      * precisa para detetar perdas; o resto da linha é para mostrar.
