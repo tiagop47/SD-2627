@@ -33,7 +33,7 @@ import tp.sd2627.comum.Opcoes;
  *   --descartar=N                                 simula perdas: descarta 1 em cada N avisos
  *
  * Compilar (README, secção 1):
- *   javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
+ *   javac --release 17 -encoding UTF-8 -d out -sourcepath src <os quatro main do README>
  * Correr (no Windows, antes, chcp 65001 para os acentos):
  *   java "-Djava.net.preferIPv4Stack=true" -cp out tp.sd2627.cliente.Cliente [opções]
  * Sair: SAIR, ou Ctrl+Z e Enter.

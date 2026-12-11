@@ -26,7 +26,7 @@ import tp.sd2627.persistencia.Historico;
  * O processo servidor: monta as peças e aceita ligações TCP.
  *
  * Compilar (README, secção 1):
- *   javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
+ *   javac --release 17 -encoding UTF-8 -d out -sourcepath src <os quatro main do README>
  * Correr:
  *   java "-Djava.net.preferIPv4Stack=true" -cp out tp.sd2627.servidor.Servidor [opções]
  * Parar: Ctrl+C (pára o fecho automático e fecha o registo RMI, o histórico e o socket multicast).

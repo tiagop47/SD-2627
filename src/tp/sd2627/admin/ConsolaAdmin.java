@@ -28,7 +28,7 @@ import tp.sd2627.protocolo.ErroPedido;
  * Opções: --host=localhost  --porto-rmi=5051 (o porto do registo RMI do servidor)
  *
  * Compilar (README, secção 1):
- *   javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
+ *   javac --release 17 -encoding UTF-8 -d out -sourcepath src <os quatro main do README>
  * Correr (com o servidor ligado):
  *   java -cp out tp.sd2627.admin.ConsolaAdmin [opções]
  */

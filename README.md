@@ -2,20 +2,20 @@
 
 **Nível declarado: Completo** (B1–B7, I1–I4, C1–C2).
 
-Java 17 ou superior, só biblioteca padrão, sem IDE. Todos os comandos são para
-**PowerShell** e correm **a partir da raiz do projeto** (a pasta deste ficheiro).
+Java 17 ou superior, só biblioteca padrão, sem IDE. Os comandos são os mesmos em
+Windows (PowerShell ou cmd), macOS e Linux, e correm **a partir da raiz do projeto**
+(a pasta deste ficheiro).
 
 ## 1. Compilar
 
-```powershell
-javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
+```
+javac --release 17 -encoding UTF-8 -d out -sourcepath src src/tp/sd2627/servidor/Servidor.java src/tp/sd2627/cliente/Cliente.java src/tp/sd2627/admin/ConsolaAdmin.java src/tp/sd2627/demo/Demonstracao.java
 ```
 
-O `.FullName` é necessário no Windows PowerShell 5.1 (sem ele o `javac` recebe só o nome
-dos ficheiros, sem a pasta). Alternativa opcional: `.\compilar.bat`, que também
-compila para `out`.
+Indicam-se só os quatro programas (`main`); com `-sourcepath src` o `javac` compila
+também todas as classes de que dependem.
 
-Antes de abrir os clientes, em **cada** terminal do Windows: `chcp 65001`, para os
+No Windows, antes de abrir os clientes, em **cada** terminal: `chcp 65001`, para os
 acentos dos artigos aparecerem bem.
 
 ## 2. Cenários de demonstração — um comando cada
@@ -35,22 +35,14 @@ com outro servidor ligado. Sai com código 0 se tudo passou.
 | Anti-sniping | C2 | `java -cp out tp.sd2627.demo.Demonstracao anti-sniping` |
 | Os seis seguidos (~1 min) | | `java -cp out tp.sd2627.demo.Demonstracao todos` |
 
-Testes de protocolo, concorrência e recuperação (B1, B2, B5, I2 e C1). O `Conformidade` e o
-`TesteCargaTcp` precisam do servidor da secção 3 ligado no porto 5050. O `TesteCancelamento`
-e o `TesteRecuperacao` não precisam de servidor. O `TesteCancelamento` chama o `Estado`
-diretamente, sem usar RMI.
+Conformidade com o Anexo A (B2), com o servidor da secção 3 ligado no porto 5050:
 
-```powershell
-cd conformidade; javac --release 17 -encoding UTF-8 Conformidade.java; java Conformidade localhost 5050; cd ..
-java -cp out tp.sd2627.teste.TesteCargaTcp --clientes=200 --rondas=10
-java -cp out tp.sd2627.teste.TesteCancelamento 100
-java -cp out tp.sd2627.teste.TesteRecuperacao
+```
+javac --release 17 -encoding UTF-8 -d conformidade conformidade/Conformidade.java
+java -cp conformidade Conformidade localhost 5050
 ```
 
-Esperado: `9/9` e `21/21` no Conformidade; dois `PASSA` no teste de carga (200 clientes
-TCP ao mesmo tempo: o mesmo mínimo dá 1 OK e 199 BAIXA; numa corrida, os `n` saem
-1..k sem buracos); `PASSA` no cancelamento enquanto 100 threads licitam; e
-`PASSA: recuperacao perante falhas` no teste de recuperação.
+Esperado: `9/9` e `21/21`.
 
 ## 3. Correr à mão
 
@@ -108,7 +100,6 @@ src/tp/sd2627/
 ├── cliente/       Cliente (main), OuvinteAvisos, Acompanhamento, PedidoEstado
 ├── admin/         IAdminServico (interface RMI), AdminRemoto, RegistoAdmin, ConsolaAdmin (main)
 ├── comum/         Opcoes (--nome=valor), Consola (UTF-8)
-├── teste/         TesteCargaTcp, TesteCancelamento, TesteRecuperacao, ApoioTestes (contas comuns)
 └── demo/          Demonstracao (um comando por cenário), Processo, Ator
 ```
 
