@@ -148,7 +148,6 @@ public final class Demonstracao {
                         "aviso de fecho do leilao 1 com o vencedor");
 
                 long atraso = System.currentTimeMillis() - (criado + 8_000);
-                // O limite é o do enunciado (I3): até 1 s depois da hora. O valor medido
 
                 confirmar(atraso <= 1_000, "fecho sem pedido de ninguem, cerca de " + atraso + " ms depois da hora (maximo 1000)");
                 confirmar(observador.esperarPor("FECHO id=2 seq=1 vencedor=- valor=0", 3_000),

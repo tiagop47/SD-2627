@@ -69,16 +69,30 @@ public final class Estado {
             throw new ErroPedido("CREDENCIAIS", "utilizador ou palavra-passe errados");
         }
 
-        // Mais uma sessão: põe 1 se o nome ainda não estava, senão soma 1 ao que lá está.
-        sessoes.merge(nome, 1, Integer::sum);
+        // Mais uma sessão deste utilizador.
+        Integer contagem = sessoes.get(nome);
+        if (contagem == null) {
+            sessoes.put(nome, 1);
+        } else {
+            sessoes.put(nome, contagem + 1);
+        }
     }
 
     /**
      * Fim da sessão de uma ligação (SAIR ou ligação perdida): menos uma sessão.
-     * Devolver null no computeIfPresent retira o nome: a última sessão terminou.
+     * Quando termina a última, o nome sai da lista.
      */
     public synchronized void sair(String nome) {
-        sessoes.computeIfPresent(nome, (utilizador, contagem) -> contagem > 1 ? contagem - 1 : null);
+        Integer contagem = sessoes.get(nome);
+        if (contagem == null) {
+            return;
+        }
+
+        if (contagem == 1) {
+            sessoes.remove(nome);
+        } else {
+            sessoes.put(nome, contagem - 1);
+        }
     }
 
     /** Utilizadores com pelo menos uma sessão iniciada, por ordem alfabética (para a consola RMI). */

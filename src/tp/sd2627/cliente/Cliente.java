@@ -84,11 +84,10 @@ public final class Cliente {
              BufferedReader doServidor = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
              BufferedReader teclado = Consola.teclado()) {
 
-            socket.setTcpNoDelay(true);
             ECRA.println("Ligado a " + host + ":" + porto + ". /ajuda mostra os comandos.");
 
             String linha;
-            while ((linha = Consola.lerLinha(teclado)) != null) {
+            while ((linha = teclado.readLine()) != null) {
                 if (linha.startsWith("/")) {
                     comandoLocal(linha, acompanhamento);
                     continue;

@@ -18,9 +18,6 @@ import java.io.Reader;
  *     deitado fora, para o pedido seguinte começar no sítio certo. A linha devolvida
  *     tem então mais de 1024 caracteres e o Protocolo responde SINTAXE.
  *
- * Os caracteres contam-se como o Anexo A os conta (code points): um emoji vale 1,
- * embora o Java o guarde em dois char.
- *
  * Um objeto por ligação, usado só pela thread dessa ligação: não precisa de sincronização.
  */
 public final class LeitorLinhas {
@@ -73,9 +70,7 @@ public final class LeitorLinhas {
 
     /** Acrescenta um char à linha, se ainda não se passou do máximo. */
     private void guardar(char c) {
-        if (!Character.isLowSurrogate(c)) {
-            caracteres++;
-        }
+        caracteres++;
         if (caracteres <= GUARDAR_NO_MAXIMO) {
             linha.append(c);
         }

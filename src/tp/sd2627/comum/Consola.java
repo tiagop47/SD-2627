@@ -24,16 +24,6 @@ public final class Consola {
         return new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
     }
 
-    /** Lê uma linha do teclado, ignorando um eventual BOM invisível enviado por pipe no PowerShell. */
-    public static String lerLinha(BufferedReader teclado) throws IOException {
-        String linha = teclado.readLine();
-        if (linha != null && linha.startsWith("\uFEFF")) {
-            return linha.substring(1);
-        }
-
-        return linha;
-    }
-
     /**
      * A mensagem de uma exceção numa só linha, para mostrar a quem usa o programa.
      * As exceções do RMI juntam a causa à mensagem ("...; nested exception is:" e mais

@@ -26,7 +26,7 @@ public final class Protocolo {
             throw new ErroPedido("SINTAXE", "linha vazia");
         }
 
-        if (tamanho(linha) > MAXIMO_CARACTERES) {
+        if (linha.length() > MAXIMO_CARACTERES) {
             throw new ErroPedido("SINTAXE", "linha com mais de 1024 caracteres");
         }
 
@@ -62,7 +62,6 @@ public final class Protocolo {
      * Tudo o que vem depois do 4.º espaço é o artigo, com os espaços que tiver.
      */
     public static String[] dividirCriar(String linha) throws ErroPedido {
-        // Com limite 5, o split faz no máximo 4 cortes: o 5.º campo fica com o resto da linha.
         String[] campos = linha.split(" ", 5);
         if (campos.length != 5) {
             throw new ErroPedido("SINTAXE", "numero de campos errado");
@@ -116,7 +115,7 @@ public final class Protocolo {
 
     /** Palavra-passe: 1 a 64 caracteres, sem espaços nem caracteres de controlo. */
     public static void validarPalavraPasse(String texto) throws ErroPedido {
-        int tamanho = tamanho(texto);
+        int tamanho = texto.length();
 
         if (tamanho < 1 || tamanho > 64 || texto.contains(" ") || temControlo(texto)) {
             throw new ErroPedido("VALOR", "palavra-passe invalida");
@@ -125,7 +124,7 @@ public final class Protocolo {
 
     /** Artigo: 1 a 60 caracteres, sem controlo, não começa nem acaba em espaço. */
     public static void validarArtigo(String texto) throws ErroPedido {
-        int tamanho = tamanho(texto);
+        int tamanho = texto.length();
 
         if (tamanho < 1 || tamanho > 60) {
             throw new ErroPedido("VALOR", "artigo tem de ter 1 a 60 caracteres");
@@ -134,11 +133,6 @@ public final class Protocolo {
         if (texto.startsWith(" ") || texto.endsWith(" ") || temControlo(texto)) {
             throw new ErroPedido("VALOR", "artigo invalido");
         }
-    }
-
-    /** Número de caracteres como o Anexo A os conta (length() contaria um emoji como 2). */
-    private static int tamanho(String texto) {
-        return texto.codePointCount(0, texto.length());
     }
 
     private static boolean temControlo(String texto) {

@@ -38,9 +38,8 @@ public final class FicheiroTexto implements IGestorFicheiros {
 
     public FicheiroTexto(Path caminho) throws IOException {
         this.caminho = caminho;
-        // Primeiro a reserva: um segundo servidor não pode chegar a cortar nem a escrever.
         this.reserva = reservar(caminho);
-        // Tem de ser antes de começar a escrever: senão escrevia-se colado à linha cortada.
+
         descartarLinhaIncompleta(caminho);
 
         this.canal = FileChannel.open(caminho, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
@@ -178,7 +177,7 @@ public final class FicheiroTexto implements IGestorFicheiros {
         try {
             canal.close();
         } finally {
-            reserva.close();   // liberta o histórico para outro servidor
+            reserva.close();
         }
     }
 }

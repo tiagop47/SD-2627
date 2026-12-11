@@ -53,7 +53,6 @@ public class Atendedor implements Runnable {
              BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
              Writer out = new OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8)) {
 
-            s.setTcpNoDelay(true);
             System.out.println("[" + nome + "] Cliente ligado: " + cliente);
 
             // Aceita \n e \r\n, recusa o \r sozinho e não guarda linhas gigantes (A.1).
@@ -137,7 +136,7 @@ public class Atendedor implements Runnable {
         Protocolo.validarUtilizador(campos[1]);
         Protocolo.validarPalavraPasse(campos[2]);
 
-        estado.registar(campos[1], Utilizador.passwordHasher(campos[2]));
+        estado.registar(campos[1], Utilizador.resumo(campos[2]));
 
         return "OK";
     }
@@ -149,9 +148,9 @@ public class Atendedor implements Runnable {
             throw new ErroPedido("JA_AUTENTICADO", "esta ligacao ja tem sessao iniciada");
         }
 
-        // Sem validar o utilizador nem a palavra-passe: um nome mal formado não existe,
-        // e o Anexo A manda responder CREDENCIAIS (não VALOR) a quem não existe.
-        estado.entrar(campos[1], Utilizador.passwordHasher(campos[2]));
+        // Sem validar o nome: um nome mal formado não existe, e o Anexo A manda
+        // responder CREDENCIAIS (não VALOR) a quem não existe.
+        estado.entrar(campos[1], Utilizador.resumo(campos[2]));
         sessao = campos[1];
 
         return "OK";

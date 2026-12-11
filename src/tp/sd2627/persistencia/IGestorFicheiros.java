@@ -32,7 +32,7 @@ public interface IGestorFicheiros extends AutoCloseable {
      */
     void acrescentar(String linha) throws IOException;
 
-    /** Fecha o que estiver aberto (tenta com recursos em testes). */
+    /** Fecha o que estiver aberto. */
     @Override
     void close() throws IOException;
 }

@@ -71,7 +71,7 @@ public final class ConsolaAdmin {
         BufferedReader teclado = Consola.teclado();
         String linha;
 
-        while ((linha = Consola.lerLinha(teclado)) != null && !linha.equals("sair")) {
+        while ((linha = teclado.readLine()) != null && !linha.equals("sair")) {
             try {
                 executar(linha.trim().split(" "), servico);
             } catch (RemoteException e) {

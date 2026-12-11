@@ -3,12 +3,13 @@ package tp.sd2627.dominio;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 /**
  * Um utilizador registado: o nome e o resumo SHA-256 da palavra-passe.
  *
  * A palavra-passe em claro nunca entra no Estado: o Atendedor calcula logo o resumo
- * com {@link #passwordHasher} e é só o resumo que circula, se compara e se grava no histórico.
+ * com {@link #resumo} e é só o resumo que circula, se compara e se grava no histórico.
  * O resumo é guardado em hexadecimal minúsculo (64 caracteres), sem sal: o enunciado
  * pede só o SHA-256.
  */
@@ -17,20 +18,20 @@ public final class Utilizador {
     private static final int TAMANHO_RESUMO = 64;
 
     private final String nome;
-    private final String passHash;
+    private final String resumo;
 
-    Utilizador(String nome, String passHash) {
+    Utilizador(String nome, String resumo) {
         this.nome = nome;
-        this.passHash = passHash;
+        this.resumo = resumo;
     }
 
     /** O resumo de uma palavra-passe: SHA-256 dos bytes UTF-8, em hexadecimal minúsculo. */
-    public static String passwordHasher(String palavraPasse) {
+    public static String resumo(String palavraPasse) {
         try {
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
             byte[] hash = sha256.digest(palavraPasse.getBytes(StandardCharsets.UTF_8));
 
-            return hexadecimal(hash);
+            return HexFormat.of().formatHex(hash);   // 32 bytes -> 64 dígitos hexadecimais minúsculos
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 indisponivel nesta JVM", e);
@@ -38,11 +39,11 @@ public final class Utilizador {
     }
 
     /**
-     * Diz se um texto tem a forma de um resumo produzido por {@link #passwordHasher}:
+     * Diz se um texto tem a forma de um resumo produzido por {@link #resumo}:
      * exatamente 64 dígitos hexadecimais minúsculos. Serve para recusar, no arranque,
      * uma linha do histórico que ficou cortada a meio do resumo.
      */
-    static boolean validarHash(String texto) {
+    static boolean resumoValido(String texto) {
         if (texto.length() != TAMANHO_RESUMO) {
             return false;
         }
@@ -60,19 +61,8 @@ public final class Utilizador {
     }
 
     /** Compara o resumo de uma tentativa de LOGIN com o resumo guardado. */
-    boolean confere(String passwordHashed) {
-        return this.passHash.equals(passwordHashed);
-    }
-
-    private static String hexadecimal(byte[] bytes) {
-        StringBuilder texto = new StringBuilder(bytes.length * 2);
-
-        for (byte b : bytes) {
-            texto.append(Character.forDigit((b >> 4) & 0xF, 16));
-            texto.append(Character.forDigit(b & 0xF, 16));
-        }
-
-        return texto.toString();
+    boolean confere(String resumoTentativa) {
+        return this.resumo.equals(resumoTentativa);
     }
 
     public String getNome() {

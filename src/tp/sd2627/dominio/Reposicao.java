@@ -78,7 +78,7 @@ final class Reposicao {
     private void reporRegisto(String[] campos) {
         exigirCampos(campos, 3);
 
-        if (!Utilizador.validarHash(campos[2])) {
+        if (!Utilizador.resumoValido(campos[2])) {
             throw new IllegalArgumentException("resumo SHA-256 invalido");
         }
 
