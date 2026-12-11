@@ -20,19 +20,4 @@ public interface ICanalAvisos {
 
     /** Cancelamento pela consola de administração: fecha sem vencedor. */
     void cancelamento(int id, int seq);
-
-    /** Um canal que não envia nada (para testes que só medem o Estado). */
-    ICanalAvisos NENHUM = new ICanalAvisos() {
-        @Override
-        public void licitacao(int id, int seq, int valor, String licitador, int restante, boolean prolongado) {
-        }
-
-        @Override
-        public void fecho(int id, int seq, String vencedor, int valor) {
-        }
-
-        @Override
-        public void cancelamento(int id, int seq) {
-        }
-    };
 }
