@@ -21,10 +21,6 @@ public class ErroPedido extends Exception {
         this.codigo = codigo;
     }
 
-    public String getCodigo() {
-        return codigo;
-    }
-
     /** A linha de resposta, tal como o Anexo A a define. */
     public String resposta() {
         return "ERRO " + codigo + " " + getMessage();
