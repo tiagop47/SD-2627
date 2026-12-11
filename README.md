@@ -15,6 +15,9 @@ javac --release 17 -encoding UTF-8 -d out -sourcepath src src/tp/sd2627/servidor
 Indicam-se só os quatro programas (`main`); com `-sourcepath src` o `javac` compila
 também todas as classes de que dependem.
 
+Atalho, que compila também o verificador `Conformidade`: `sh compilar.sh` (macOS/Linux)
+ou `.\compilar.bat` (Windows). Fazem o mesmo que o comando acima.
+
 No Windows, antes de abrir os clientes, em **cada** terminal: `chcp 65001`, para os
 acentos dos artigos aparecerem bem.
 
